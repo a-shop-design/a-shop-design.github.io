@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>ネットで簡単申し込み｜A-SHOP</title>
+<style>
+:root{--ink:#24303a;--sub:#5d6973;--line:#d9dee2;--brand:#1c4f46;--accent:#b4531f;--bg:#f3f2ed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 'Hiragino Sans','Yu Gothic','Meiryo',sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 16px 48px}
+.by{margin:0 0 6px;font-size:14px;color:var(--sub)}
+h1{margin:0 0 14px;font-size:27px;line-height:1.4}
+.note{margin:0 0 22px;padding:13px 16px;background:#fff;border-left:5px solid var(--brand);font-weight:700;font-size:15px}
+fieldset{margin:0 0 26px;padding:0;border:0;min-width:0}
+legend,.lab{display:block;margin:0 0 10px;padding:0;font-weight:700;font-size:17px}
+legend small{font-weight:400;color:var(--sub);font-size:13px}
+.opts{display:grid;gap:8px}
+.opts.two{grid-template-columns:1fr 1fr}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days label:first-child{grid-column:1/-1}
+.opts label,.days label{position:relative;display:flex;align-items:center;min-height:50px;padding:9px 14px;background:#fff;border:2px solid var(--line);border-radius:10px;cursor:pointer;line-height:1.4}
+.days label{justify-content:center;padding:6px 2px}
+.opts.two label{font-size:15px;padding:9px 12px}
+label input[type=radio],label input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px}
+label:has(input:checked){border-color:var(--brand);background:#e6efec;font-weight:700}
+label:has(input:focus-visible){outline:3px solid #7fb0a5;outline-offset:2px}
+input[type=tel]{width:100%;height:56px;padding:0 14px;font:inherit;font-size:20px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=tel]:focus{outline:3px solid #7fb0a5;border-color:var(--brand)}
+.hint{margin:6px 0 0;font-size:13px;color:var(--sub)}
+.err{margin:0 0 14px;color:#b3261e;font-weight:700}
+.err:empty{display:none}
+button{width:100%;min-height:60px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.done{text-align:center;padding:44px 20px;background:#fff;border-radius:14px}
+.done p{margin:0}
+.done:focus{outline:0}
+.num{margin:8px 0 22px!important;font-size:66px;font-weight:800;line-height:1.2;color:var(--brand)}
+.num small{font-size:26px;margin-left:4px}
+footer{margin-top:30px;font-size:13px;color:var(--sub);text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<form id="f" novalidate>
+  <p class="by">A-SHOP（担当：大瀧）</p>
+  <h1>ネットで簡単申し込み</h1>
+  <p class="note">お申し込みいただいても、ご契約にはなりません。</p>
+
+  <fieldset><legend>デモをご覧になって、いかがでしたか？</legend><div class="opts" id="fb"></div></fieldset>
+  <fieldset><legend>お電話の都合がよい曜日 <small>いくつでも</small></legend><div class="days" id="day"></div></fieldset>
+  <fieldset><legend>お電話の都合がよい時間帯</legend><div class="opts two" id="time"></div></fieldset>
+  <fieldset>
+    <label class="lab" for="phone">ご連絡先の電話番号</label>
+    <input type="tel" id="phone" name="phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="090-0000-0000">
+    <p class="hint">今回のご連絡のためだけに使います。</p>
+  </fieldset>
+
+  <p class="err" id="err" role="alert"></p>
+  <button id="go">申し込む</button>
+</form>
+<section class="done" id="done" hidden tabindex="-1">
+  <p>現在お申し込み・ご検討中の会社さま</p>
+  <p class="num"><span id="n"></span><small>社</small></p>
+  <p>改めて担当より<br>お電話させていただきます。</p>
+</section>
+<footer>A-SHOP／じーむれす</footer>
+</main>
+<script>
+(function () {
+  var EP = 'https://script.google.com/macros/s/AKfycbwpE-IAD2MtarXB1zghsXG4T4NaQBpJMcxHvKkSg7DnIPHrKGtFezzL0gnz2e9B6DPX/exec';
+  var token = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-z0-9]/gi, '');
+  var $ = function (id) { return document.getElementById(id); };
+  // 選択肢の文言は gas/src/64_apply.js と同じにする（違うと受け付けない。tests/gas-sim.mjs で確認）
+  var OPT = /*OPT*/{
+    "fb": ["お願いしたい", "直してほしいところがある", "くわしく話を聞きたい", "デザインがいまいちだった"],
+    "day": ["いつでも", "月", "火", "水", "木", "金", "土", "日"],
+    "time": ["いつでも", "午前中（9〜12時）", "お昼（12〜13時）", "午後（13〜17時）", "夕方（17〜19時）", "夜（19〜21時）"]
+  }/*OPT*/;
+  Object.keys(OPT).forEach(function (k) {
+    OPT[k].forEach(function (v) {
+      var l = document.createElement('label');
+      var i = document.createElement('input');
+      i.type = k === 'day' ? 'checkbox' : 'radio';
+      i.name = k;
+      i.value = v;
+      l.appendChild(i);
+      l.appendChild(document.createTextNode(v));
+      $(k).appendChild(l);
+    });
+  });
+  var vals = function (n) {
+    return [].slice.call(document.querySelectorAll('input[name=' + n + ']:checked')).map(function (i) { return i.value; });
+  };
+  // 「いつでも」と曜日は、どちらかだけ
+  $('day').addEventListener('change', function (e) {
+    if (!e.target.checked) return;
+    document.querySelectorAll('input[name=day]').forEach(function (i) {
+      if (i !== e.target && (e.target.value === 'いつでも' || i.value === 'いつでも')) i.checked = false;
+    });
+  });
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fb = vals('fb')[0], day = vals('day'), time = vals('time')[0];
+    var ph = $('phone').value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[^0-9]/g, '');
+    var msg = !fb ? 'デモのご感想を選んでください。' : !day.length ? 'お電話の曜日を選んでください。' : !time ? 'お電話の時間帯を選んでください。' : !/^0\d{9,10}$/.test(ph) ? '電話番号をご確認ください。' : '';
+    $('err').textContent = msg;
+    if (msg) return;
+    $('go').disabled = true;
+    $('go').textContent = '送信しています…';
+    fetch(EP, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ ev: 'apply', t: token, fb: fb, day: day.join('・'), time: time, phone: ph }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error);
+        $('n').textContent = r.count;
+        $('f').hidden = true;
+        $('done').hidden = false;
+        $('done').focus();
+        window.scrollTo(0, 0);
+      })
+      .catch(function () {
+        $('err').textContent = '送信できませんでした。お手数ですが、もう一度押すか、お送りしたメールにそのままご返信ください。';
+        $('go').disabled = false;
+        $('go').textContent = '申し込む';
+      });
+  });
+  // ページを開いた記録（診断書・デモと同じ）
+  if (token) {
+    var s = document.createElement('script');
+    s.src = 'track.js';
+    s.setAttribute('data-endpoint', EP);
+    s.setAttribute('data-t', token);
+    document.body.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>
